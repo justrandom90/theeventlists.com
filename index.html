@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Event Lists. – Turn Conference Attendance Into Business Opportunities</title>
+  <meta name="description" content="Access fully enriched databases of attendees, speakers, and exhibitors from major industry conferences.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+
+    /* ── SAFE AREA VARIABLES ── */
+    :root {
+      --safe-top:    env(safe-area-inset-top,    0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left:   env(safe-area-inset-left,   0px);
+      --safe-right:  env(safe-area-inset-right,  0px);
+      --nav-h: calc(4rem + var(--safe-top));
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #FFFFFF;
+      color: #0A0A0A;
+      overflow-x: hidden;
+      /* Prevent iOS font size boost */
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* ── SCROLL PROGRESS ── */
+    #scroll-progress {
+      position: fixed; top: 0; left: 0;
+      height: 3px; width: 0%;
+      background: #E8442A;
+      z-index: 9999;
+      transition: width 0.05s linear;
+    }
+
+    /* ── CURSOR SPOTLIGHT — desktop/mouse only ── */
+    #cursor-spotlight {
+      position: fixed;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(232,68,42,0.05) 0%, transparent 65%);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 0;
+      top: -300px; left: -300px;
+      transition: left 0.12s ease-out, top 0.12s ease-out;
+    }
+    /* Hide on touch devices */
+    @media (hover: none) {
+      #cursor-spotlight { display: none; }
+    }
+
+    /* ── NAVBAR ── */
+    .navbar {
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid #E8E8E8;
+      /* Safe area for notch/Dynamic Island */
+      padding-top: var(--safe-top);
+    }
+    .navbar-inner {
+      height: 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* ── MOBILE MENU ── */
+    #mobile-menu {
+      display: none;
+      position: fixed;
+      top: var(--nav-h);
+      left: 0; right: 0; bottom: 0;
+      background: #FFFFFF;
+      z-index: 40;
+      overflow-y: auto;
+      padding: 2rem 1.5rem calc(2rem + var(--safe-bottom));
+      border-top: 1px solid #E8E8E8;
+    }
+    #mobile-menu.open { display: block; }
+
+    /* Hamburger lines */
+    .ham-line {
+      display: block;
+      width: 22px; height: 2px;
+      background: #0A0A0A;
+      border-radius: 2px;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    #mobile-menu-btn.open .ham-line:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+    #mobile-menu-btn.open .ham-line:nth-child(2) { opacity: 0; }
+    #mobile-menu-btn.open .ham-line:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+    /* ── LOGO ── */
+    .logo-text { font-weight: 800; color: #0A0A0A; letter-spacing: -0.03em; }
+    .logo-dot  { color: #E8442A; }
+
+    /* ── DOT GRID ── */
+    .dot-grid {
+      background-image: radial-gradient(circle, rgba(0,0,0,0.07) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    /* ── HERO GLOW ── */
+    .hero-glow {
+      position: absolute; top: -100px; left: 50%;
+      transform: translateX(-50%);
+      width: 800px; height: 500px;
+      background: radial-gradient(ellipse, rgba(232,68,42,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ── ACCENT ── */
+    .text-accent { color: #E8442A; }
+
+    /* ── BUTTONS — min 44×44 touch targets ── */
+    .btn-primary {
+      background: #0A0A0A; color: #FFFFFF;
+      min-height: 44px;
+      touch-action: manipulation;
+      transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: #1F1F1F; box-shadow: 0 8px 30px rgba(0,0,0,0.2); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-accent {
+      background: #E8442A; color: #FFFFFF;
+      min-height: 44px;
+      touch-action: manipulation;
+      transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-accent:hover  { background: #D03A22; box-shadow: 0 8px 30px rgba(232,68,42,0.35); transform: translateY(-1px); }
+    .btn-accent:active { transform: translateY(0); }
+
+    .btn-outline {
+      background: transparent; color: #0A0A0A;
+      border: 1.5px solid #0A0A0A;
+      min-height: 44px;
+      touch-action: manipulation;
+      transition: background 0.2s ease, color 0.2s ease;
+      cursor: pointer;
+    }
+    .btn-outline:hover  { background: #0A0A0A; color: #FFFFFF; }
+    .btn-outline:active { opacity: 0.85; }
+
+    /* All interactive elements get tap manipulation */
+    a, button { touch-action: manipulation; }
+
+    /* ── BADGE ── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px 4px 8px; border-radius: 100px;
+      background: rgba(232,68,42,0.08); border: 1px solid rgba(232,68,42,0.2);
+      font-size: 13px; font-weight: 600; color: #E8442A;
+      white-space: nowrap;
+    }
+    .badge-dot {
+      width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+      background: #E8442A; animation: pulse 2s ease-in-out infinite;
+    }
+
+    /* ── TAG PILLS ── */
+    .tag {
+      padding: 3px 10px; border-radius: 100px;
+      background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.1);
+      font-size: 12px; font-weight: 500; color: #374151;
+      white-space: nowrap;
+    }
+
+    /* ── STATS DIVIDER ── */
+    .stats-divider {
+      width: 1px; height: 40px;
+      background: linear-gradient(to bottom, transparent, #D1D5DB, transparent);
+      flex-shrink: 0;
+    }
+
+    /* ── ANIMATED GRADIENT BORDER ── */
+    /* @property is not supported in Firefox — border falls back to static #E8E8E8, which is fine */
+    @property --ba {
+      syntax: '<angle>';
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    .glow-wrap {
+      padding: 1px; border-radius: 17px;
+      background: #E8E8E8;
+      position: relative;
+      transition: background 0.4s ease;
+    }
+    /* Only animate on devices that support hover (not touch) */
+    @media (hover: hover) {
+      .glow-wrap:hover {
+        background: conic-gradient(
+          from var(--ba),
+          #E8E8E8 50%, #E8442A 65%, #0A0A0A 73%, #E8442A 81%, #E8E8E8 95%
+        );
+        animation: spinBorder 2.5s linear infinite;
+      }
+    }
+    @keyframes spinBorder { to { --ba: 360deg; } }
+
+    .card-inner {
+      border-radius: 16px;
+      background: #FFFFFF;
+      height: 100%;
+      transition: box-shadow 0.3s ease;
+    }
+    @media (hover: hover) {
+      .glow-wrap:hover .card-inner { box-shadow: 0 12px 40px rgba(0,0,0,0.08); }
+    }
+
+    /* ── 3D TILT — mouse only ── */
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.15s ease;
+      will-change: transform;
+    }
+
+    /* ── ICON WRAP ── */
+    .icon-wrap {
+      width: 52px; height: 52px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.04); border: 1px solid rgba(0,0,0,0.08);
+      flex-shrink: 0;
+      transition: background 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
+    }
+    @media (hover: hover) {
+      .glow-wrap:hover .icon-wrap {
+        background: rgba(232,68,42,0.08); border-color: rgba(232,68,42,0.2);
+        transform: scale(1.08);
+      }
+    }
+
+    /* ── STEP NUMBER ── */
+    .step-num {
+      font-size: 72px; font-weight: 900; line-height: 1;
+      color: rgba(0,0,0,0.04);
+      position: absolute; top: -10px; right: 16px;
+      user-select: none; letter-spacing: -0.04em;
+      pointer-events: none;
+    }
+
+    /* ── STEP CONNECTOR ── */
+    .step-line-track {
+      position: absolute; top: 74px;
+      left: calc(16.67% + 44px); right: calc(16.67% + 44px);
+      height: 1px; background: #E8E8E8; z-index: 0;
+    }
+    .step-line-fill {
+      height: 100%; width: 0%;
+      background: #E8442A; border-radius: 1px;
+      transition: width 1.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .step-line-fill.active { width: 100%; }
+
+    /* ── TYPEWRITER CURSOR ── */
+    .typewriter-cursor {
+      display: inline-block;
+      width: 3px; height: 0.85em;
+      background: #E8442A;
+      margin-left: 3px; vertical-align: middle; border-radius: 1px;
+      animation: blink 0.9s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0; } }
+    .typewriter-cursor.done { animation: none; opacity: 0; }
+
+    /* ── SECTION BGs ── */
+    .bg-light { background: #F7F7F7; }
+
+    /* ── CTA SECTION ── */
+    .cta-section { background: #E8442A; position: relative; overflow: hidden; }
+
+    /* ── SCROLL REVEAL ── */
+    .reveal {
+      opacity: 0; transform: translateY(20px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .reveal.visible  { opacity: 1; transform: translateY(0); }
+    .reveal-delay-1  { transition-delay: 0.1s; }
+    .reveal-delay-2  { transition-delay: 0.2s; }
+    .reveal-delay-3  { transition-delay: 0.3s; }
+    .reveal-delay-4  { transition-delay: 0.4s; }
+
+    /* ── CONF BADGE ── */
+    .conf-badge {
+      padding: 4px 10px; border-radius: 6px;
+      background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.08);
+      font-size: 11px; font-weight: 700; color: #374151;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      white-space: nowrap; flex-shrink: 0;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      background: #F7F7F7;
+      border-top: 1px solid #E8E8E8;
+      /* Safe area for home indicator */
+      padding-bottom: max(3.5rem, calc(2rem + var(--safe-bottom)));
+    }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #F7F7F7; }
+    ::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 3px; }
+
+    /* ── REDUCED MOTION — respect user preference ── */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .step-line-fill { transition: none; }
+      .badge-dot { animation: none; }
+      .typewriter-cursor { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="scroll-progress"></div>
+  <div id="cursor-spotlight"></div>
+
+  <!-- ── NAVBAR ── -->
+  <nav class="navbar fixed top-0 left-0 right-0 z-50">
+    <div class="navbar-inner max-w-7xl mx-auto px-4 sm:px-6">
+      <a href="#" class="logo-text text-xl tracking-[-0.03em]">
+        Event Lists<span class="logo-dot">.</span>
+      </a>
+
+      <!-- Desktop nav -->
+      <div class="hidden md:flex items-center gap-8">
+        <a href="#why"         class="text-sm font-medium text-gray-500 hover:text-black transition-colors duration-200">Why Us</a>
+        <a href="#conferences" class="text-sm font-medium text-gray-500 hover:text-black transition-colors duration-200">Conferences</a>
+        <a href="#how"         class="text-sm font-medium text-gray-500 hover:text-black transition-colors duration-200">How It Works</a>
+        <a href="#contact"     class="text-sm font-medium text-gray-500 hover:text-black transition-colors duration-200">Contact</a>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})"
+          class="btn-accent hidden md:inline-flex items-center gap-2 text-white text-sm font-semibold px-5 py-2.5 rounded-lg">
+          Get a Quote
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+
+        <!-- Hamburger — mobile only -->
+        <button id="mobile-menu-btn" class="md:hidden flex flex-col gap-[5px] p-2 -mr-2 rounded-lg" aria-label="Toggle menu" aria-expanded="false">
+          <span class="ham-line"></span>
+          <span class="ham-line"></span>
+          <span class="ham-line"></span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── MOBILE MENU ── -->
+  <div id="mobile-menu" role="dialog" aria-label="Navigation menu">
+    <nav class="flex flex-col gap-1">
+      <a href="#why"         class="mobile-nav-link text-2xl font-bold text-black py-3 border-b border-gray-100">Why Us</a>
+      <a href="#conferences" class="mobile-nav-link text-2xl font-bold text-black py-3 border-b border-gray-100">Conferences</a>
+      <a href="#how"         class="mobile-nav-link text-2xl font-bold text-black py-3 border-b border-gray-100">How It Works</a>
+      <a href="#contact"     class="mobile-nav-link text-2xl font-bold text-black py-3 border-b border-gray-100">Contact</a>
+    </nav>
+    <div class="mt-8">
+      <button onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'}); closeMenu();"
+        class="btn-accent w-full text-white font-semibold px-6 py-4 rounded-xl text-base">
+        Get a Quote →
+      </button>
+    </div>
+  </div>
+
+  <!-- ── HERO ── -->
+  <!-- min-h-[100dvh]: accounts for collapsing browser chrome on iOS/Android -->
+  <!-- overflow-x-hidden only — do NOT use overflow-hidden here or it clips content on small phones -->
+  <section class="relative min-h-[100dvh] flex flex-col items-center justify-center dot-grid bg-white"
+           style="padding-top: var(--nav-h); overflow-x: hidden; padding-bottom: 3rem;">
+    <!-- Glow lives in its own overflow-hidden wrapper so it can't escape the section -->
+    <div class="absolute inset-0 overflow-hidden pointer-events-none">
+      <div class="hero-glow"></div>
+    </div>
+
+    <div class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 text-center pt-8 pb-4 sm:py-12">
+
+      <!-- Hero logo mark -->
+      <div class="flex justify-center mb-4 sm:mb-8 reveal visible">
+        <p class="font-black leading-none tracking-[-0.04em] text-black select-none"
+           style="font-size: clamp(2rem, 10vw, 8rem)">
+          Event Lists<span style="color:#E8442A">.</span>
+        </p>
+      </div>
+
+      <!-- Typewriter headline — no <br>, wraps naturally -->
+      <h1 class="font-bold leading-tight tracking-tight mb-5 text-gray-800 reveal visible reveal-delay-1"
+          style="font-size: clamp(1.5rem, 5vw, 3rem)">
+        Turn Conference Attendance Into<br>
+        <span class="text-accent" id="typewriter-text"></span><span class="typewriter-cursor" id="typewriter-cursor"></span>
+      </h1>
+
+      <p class="text-base sm:text-lg text-gray-500 max-w-2xl mx-auto mb-5 sm:mb-10 leading-relaxed reveal visible reveal-delay-2">
+        Fully enriched databases of attendees, speakers, exhibitors, and delegates — with verified emails, phones, and LinkedIn profiles.
+      </p>
+
+      <div class="flex flex-col sm:flex-row gap-3 justify-center items-stretch sm:items-center mb-6 sm:mb-16 reveal visible reveal-delay-3">
+        <button onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})"
+          class="btn-accent inline-flex items-center justify-center gap-2.5 font-semibold px-7 py-3.5 rounded-xl text-base group">
+          Get a Quote
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" class="group-hover:translate-x-0.5 transition-transform"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+        <button onclick="document.getElementById('conferences').scrollIntoView({behavior:'smooth'})"
+          class="btn-outline inline-flex items-center justify-center font-semibold px-7 py-3.5 rounded-xl text-base">
+          View All Events
+        </button>
+      </div>
+
+      <!-- Stats — 2×2 grid on mobile, single row on sm+ -->
+      <div class="reveal visible reveal-delay-4 w-full flex justify-center mt-4 sm:mt-0">
+        <div id="stats-bar" class="w-full max-w-xs xs:max-w-sm sm:max-w-none sm:w-auto
+                    grid grid-cols-2 sm:flex sm:items-center
+                    gap-3 sm:gap-8
+                    px-4 sm:px-8 py-4 sm:py-5
+                    bg-white border border-gray-200 shadow-sm rounded-2xl">
+          <div class="text-center">
+            <div class="text-xl sm:text-2xl font-black text-black" data-count="500" data-suffix="+">0</div>
+            <div class="text-xs text-gray-400 mt-0.5 font-medium">Events Covered</div>
+          </div>
+          <div class="stats-divider hidden sm:block"></div>
+          <div class="text-center">
+            <div class="text-xl sm:text-2xl font-black text-black" data-count="2" data-suffix="M+">0</div>
+            <div class="text-xs text-gray-400 mt-0.5 font-medium">Verified Contacts</div>
+          </div>
+          <div class="stats-divider hidden sm:block"></div>
+          <div class="text-center">
+            <div class="text-xl sm:text-2xl font-black text-black" data-count="95" data-suffix="%">0</div>
+            <div class="text-xs text-gray-400 mt-0.5 font-medium">Email Accuracy</div>
+          </div>
+          <div class="stats-divider hidden sm:block"></div>
+          <div class="text-center">
+            <div class="text-xl sm:text-2xl font-black text-black" data-count="48" data-suffix="h">0</div>
+            <div class="text-xs text-gray-400 mt-0.5 font-medium">Delivery Time</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="absolute bottom-0 left-0 right-0 h-16 pointer-events-none z-10" style="background:linear-gradient(to top,#F7F7F7,transparent)"></div>
+  </section>
+
+  <!-- ── WHY BUY ── -->
+  <section id="why" class="py-16 md:py-28 bg-light">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <div class="text-center mb-10 md:mb-16 reveal">
+        <div class="flex justify-center mb-4"><span class="badge">Why Choose Us</span></div>
+        <h2 class="text-3xl sm:text-4xl md:text-5xl font-black mb-4 tracking-tight leading-tight">
+          Stop Letting Valuable Connections <span class="text-accent">Slip Away</span>
+        </h2>
+        <p class="text-base sm:text-lg text-gray-500 max-w-2xl mx-auto">
+          Our enriched contact databases give you everything you need to reach the right people at the right time.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+
+        <div class="glow-wrap reveal reveal-delay-1">
+          <div class="card-inner tilt-card p-6 sm:p-7">
+            <div class="icon-wrap mb-5">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="#E8442A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg>
+            </div>
+            <h3 class="text-base font-bold mb-2 text-black">Verified Contact Data</h3>
+            <p class="text-gray-500 text-sm leading-relaxed">Verified emails, direct phones, LinkedIn profiles, company details, and job titles — all in one place.</p>
+          </div>
+        </div>
+
+        <div class="glow-wrap reveal reveal-delay-2">
+          <div class="card-inner tilt-card p-6 sm:p-7">
+            <div class="icon-wrap mb-5">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="#E8442A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <h3 class="text-base font-bold mb-2 text-black">Follow Up on Leads</h3>
+            <p class="text-gray-500 text-sm leading-relaxed">Reach out to prospects while your conversation is still fresh. Strike while the iron is hot.</p>
+          </div>
+        </div>
+
+        <div class="glow-wrap reveal reveal-delay-3">
+          <div class="card-inner tilt-card p-6 sm:p-7">
+            <div class="icon-wrap mb-5">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="#E8442A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+            </div>
+            <h3 class="text-base font-bold mb-2 text-black">Reach Decision-Makers</h3>
+            <p class="text-gray-500 text-sm leading-relaxed">Connect directly with C-suite executives and key stakeholders who can say yes to your pitch.</p>
+          </div>
+        </div>
+
+        <div class="glow-wrap reveal reveal-delay-4">
+          <div class="card-inner tilt-card p-6 sm:p-7">
+            <div class="icon-wrap mb-5">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="#E8442A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>
+            </div>
+            <h3 class="text-base font-bold mb-2 text-black">Build Partnerships</h3>
+            <p class="text-gray-500 text-sm leading-relaxed">Forge lasting relationships with thousands of qualified prospects from the industry's top events.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FEATURED CONFERENCES ── -->
+  <section id="conferences" class="py-16 md:py-28 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <div class="text-center mb-10 md:mb-16 reveal">
+        <div class="flex justify-center mb-4"><span class="badge">Featured Events</span></div>
+        <h2 class="text-3xl sm:text-4xl md:text-5xl font-black mb-4 tracking-tight leading-tight">
+          Industry's Most <span class="text-accent">Influential Events</span>
+        </h2>
+        <p class="text-base sm:text-lg text-gray-500 max-w-xl mx-auto">Access comprehensive attendee data from conferences that define the market.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-5xl mx-auto">
+
+        <div class="glow-wrap reveal reveal-delay-1">
+          <div class="card-inner tilt-card p-6 sm:p-8">
+            <div class="flex items-start justify-between gap-3 mb-5">
+              <div>
+                <h3 class="text-xl sm:text-2xl font-black text-black mb-1 tracking-tight">ITC Vegas</h3>
+                <div class="flex items-center gap-1.5 text-gray-400 text-sm">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+                  Las Vegas, NV
+                </div>
+              </div>
+              <span class="conf-badge">Insurtech</span>
+            </div>
+            <div class="flex flex-wrap gap-4 mb-4">
+              <div class="flex items-center gap-1.5 text-sm text-gray-500">
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" stroke="#E8442A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span class="font-bold text-black">5,000+</span> Attendees
+              </div>
+              <div class="flex items-center gap-1.5 text-sm text-gray-500">
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" stroke="#E8442A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                <span class="font-bold text-black">October 2025</span>
+              </div>
+            </div>
+            <p class="text-gray-500 text-sm leading-relaxed mb-4">Complete attendee database including investors, startups, tech executives, and industry leaders from the #1 insurtech conference in North America.</p>
+            <div class="flex flex-wrap gap-2 mb-5">
+              <span class="tag">Investors</span><span class="tag">Startups</span><span class="tag">Tech Executives</span><span class="tag">C-Suite</span>
+            </div>
+            <button onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})"
+              class="btn-primary w-full font-semibold py-3 rounded-xl text-sm">
+              Get Conference Data
+            </button>
+          </div>
+        </div>
+
+        <div class="glow-wrap reveal reveal-delay-2">
+          <div class="card-inner tilt-card p-6 sm:p-8">
+            <div class="flex items-start justify-between gap-3 mb-5">
+              <div>
+                <h3 class="text-xl sm:text-2xl font-black text-black mb-1 tracking-tight">Tech Ex Europe</h3>
+                <div class="flex items-center gap-1.5 text-gray-400 text-sm">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+                  Amsterdam, NL
+                </div>
+              </div>
+              <span class="conf-badge">Enterprise Tech</span>
+            </div>
+            <div class="flex flex-wrap gap-4 mb-4">
+              <div class="flex items-center gap-1.5 text-sm text-gray-500">
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" stroke="#E8442A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span class="font-bold text-black">8,000+</span> Attendees
+              </div>
+              <div class="flex items-center gap-1.5 text-sm text-gray-500">
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" stroke="#E8442A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                <span class="font-bold text-black">October 2025</span>
+              </div>
+            </div>
+            <p class="text-gray-500 text-sm leading-relaxed mb-4">Full delegate list featuring technology decision-makers, innovators, and enterprise buyers from Europe's leading B2B tech conference.</p>
+            <div class="flex flex-wrap gap-2 mb-5">
+              <span class="tag">Decision-Makers</span><span class="tag">Innovators</span><span class="tag">Enterprise</span><span class="tag">VPs & Directors</span>
+            </div>
+            <button onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})"
+              class="btn-primary w-full font-semibold py-3 rounded-xl text-sm">
+              Get Conference Data
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="text-center mt-8 reveal reveal-delay-3">
+        <button class="btn-outline inline-flex items-center gap-2 font-semibold px-7 py-3.5 rounded-xl text-sm group">
+          View All Conferences
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" class="group-hover:translate-x-0.5 transition-transform"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── HOW IT WORKS ── -->
+  <section id="how" class="py-16 md:py-28 bg-light">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <div class="text-center mb-10 md:mb-16 reveal">
+        <div class="flex justify-center mb-4"><span class="badge">Simple Process</span></div>
+        <h2 class="text-3xl sm:text-4xl md:text-5xl font-black mb-4 tracking-tight leading-tight">
+          Three Steps to Your <span class="text-accent">Next Opportunity</span>
+        </h2>
+        <p class="text-base sm:text-lg text-gray-500 max-w-xl mx-auto">Getting started is simple — go from browsing to outreach-ready in hours, not days.</p>
+      </div>
+
+      <div class="relative max-w-5xl mx-auto" id="steps-wrapper">
+        <!-- Connector: desktop only, hidden on mobile -->
+        <div class="step-line-track hidden md:block">
+          <div class="step-line-fill" id="step-line-fill"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 relative z-10">
+
+          <div class="glow-wrap reveal reveal-delay-1">
+            <div class="card-inner tilt-card p-6 sm:p-8 relative overflow-hidden">
+              <span class="step-num">01</span>
+              <div class="icon-wrap mb-5">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="#E8442A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              </div>
+              <h3 class="text-base sm:text-lg font-bold text-black mb-3">Browse Available Lists</h3>
+              <p class="text-gray-500 text-sm leading-relaxed">Explore our curated database of conference attendee lists from major industry events worldwide.</p>
+            </div>
+          </div>
+
+          <div class="glow-wrap reveal reveal-delay-2">
+            <div class="card-inner tilt-card p-6 sm:p-8 relative overflow-hidden">
+              <span class="step-num">02</span>
+              <div class="icon-wrap mb-5">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="#E8442A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <h3 class="text-base sm:text-lg font-bold text-black mb-3">Tell Us Your Requirements</h3>
+              <p class="text-gray-500 text-sm leading-relaxed">Share your target audience and specific needs. We'll provide a custom quote tailored to your goals.</p>
+            </div>
+          </div>
+
+          <div class="glow-wrap reveal reveal-delay-3">
+            <div class="card-inner tilt-card p-6 sm:p-8 relative overflow-hidden">
+              <span class="step-num">03</span>
+              <div class="icon-wrap mb-5">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="#E8442A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+              </div>
+              <h3 class="text-base sm:text-lg font-bold text-black mb-3">Get Instant Access</h3>
+              <p class="text-gray-500 text-sm leading-relaxed">Receive verified contact data within 48 hours and start connecting with qualified prospects immediately.</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── CTA ── -->
+  <section id="contact" class="py-16 md:py-28 cta-section">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center relative z-10">
+
+      <h2 class="text-3xl sm:text-4xl md:text-5xl font-black mb-4 tracking-tight text-white leading-tight reveal">
+        Unlock Your Next Business Opportunity
+      </h2>
+
+      <p class="text-base sm:text-lg max-w-xl mx-auto mb-10 reveal reveal-delay-1" style="color:rgba(255,255,255,0.75)">
+        Start connecting with thousands of qualified prospects from the events that matter most to your business.
+      </p>
+
+      <div class="flex flex-col sm:flex-row gap-3 justify-center mb-12 reveal reveal-delay-2">
+        <a href="mailto:margo@theeventlists.com"
+          class="btn-primary inline-flex items-center justify-center gap-2.5 font-semibold px-7 py-3.5 rounded-xl text-base group">
+          Get a Quote
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" class="group-hover:translate-x-0.5 transition-transform"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+        <button onclick="document.getElementById('conferences').scrollIntoView({behavior:'smooth'})"
+          class="inline-flex items-center justify-center font-semibold px-7 py-3.5 rounded-xl text-base text-white transition-all duration-200 min-h-[44px]"
+          style="border:1.5px solid rgba(255,255,255,0.35)">
+          View All Events
+        </button>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 pt-10 reveal reveal-delay-3"
+           style="border-top:1px solid rgba(255,255,255,0.2)">
+        <p class="text-sm" style="color:rgba(255,255,255,0.6)">Questions? Reach out:</p>
+        <a href="mailto:margo@theeventlists.com"
+          class="flex items-center gap-2 text-sm font-medium" style="color:rgba(255,255,255,0.85)">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          margo@theeventlists.com
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FOOTER ── -->
+  <footer class="pt-14">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-8 mb-10">
+        <div class="col-span-2 md:col-span-1">
+          <p class="logo-text text-xl mb-3">Event Lists<span class="logo-dot">.</span></p>
+          <p class="text-gray-400 text-sm leading-relaxed max-w-xs">Connecting businesses with qualified prospects through comprehensive conference attendee intelligence.</p>
+        </div>
+        <div>
+          <h4 class="text-xs font-bold text-black mb-4 uppercase tracking-widest">Quick Links</h4>
+          <ul class="space-y-3">
+            <li><a href="#conferences" class="text-gray-400 hover:text-black text-sm transition-colors">Browse Events</a></li>
+            <li><a href="#how"         class="text-gray-400 hover:text-black text-sm transition-colors">How It Works</a></li>
+            <li><a href="#contact"     class="text-gray-400 hover:text-black text-sm transition-colors">Pricing</a></li>
+            <li><a href="#contact"     class="text-gray-400 hover:text-black text-sm transition-colors">Contact</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="text-xs font-bold text-black mb-4 uppercase tracking-widest">Legal</h4>
+          <ul class="space-y-3">
+            <li><a href="#" class="text-gray-400 hover:text-black text-sm transition-colors">Privacy Policy</a></li>
+            <li><a href="#" class="text-gray-400 hover:text-black text-sm transition-colors">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="py-6 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <p class="text-gray-400 text-sm">© 2026 Event Lists. All rights reserved.</p>
+        <p class="text-gray-300 text-xs">B2B Conference Intelligence</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ── TOUCH DETECTION ──
+    const isTouch = window.matchMedia('(hover: none)').matches;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // ── MOBILE MENU ──
+    const menuBtn  = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+
+    function openMenu() {
+      mobileMenu.classList.add('open');
+      menuBtn.classList.add('open');
+      menuBtn.setAttribute('aria-expanded', 'true');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeMenu() {
+      mobileMenu.classList.remove('open');
+      menuBtn.classList.remove('open');
+      menuBtn.setAttribute('aria-expanded', 'false');
+      document.body.style.overflow = '';
+    }
+
+    menuBtn.addEventListener('click', () => {
+      mobileMenu.classList.contains('open') ? closeMenu() : openMenu();
+    });
+
+    // Close menu on nav link tap
+    document.querySelectorAll('.mobile-nav-link').forEach(link => {
+      link.addEventListener('click', () => {
+        closeMenu();
+      });
+    });
+
+    // Close on Escape
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeMenu();
+    });
+
+    // ── SCROLL PROGRESS BAR ──
+    const progressBar = document.getElementById('scroll-progress');
+    window.addEventListener('scroll', () => {
+      const max = document.body.scrollHeight - window.innerHeight;
+      if (max > 0) progressBar.style.width = (window.scrollY / max * 100) + '%';
+    }, { passive: true });
+
+    // ── CURSOR SPOTLIGHT — mouse only ──
+    if (!isTouch) {
+      const spotlight = document.getElementById('cursor-spotlight');
+      document.addEventListener('mousemove', e => {
+        spotlight.style.left = e.clientX + 'px';
+        spotlight.style.top  = e.clientY + 'px';
+      }, { passive: true });
+    }
+
+    // ── CARD 3D TILT — mouse only ──
+    if (!isTouch && !prefersReducedMotion) {
+      document.querySelectorAll('.tilt-card').forEach(card => {
+        card.addEventListener('mousemove', e => {
+          const r  = card.getBoundingClientRect();
+          const dx = (e.clientX - r.left  - r.width  / 2) / (r.width  / 2);
+          const dy = (e.clientY - r.top   - r.height / 2) / (r.height / 2);
+          card.style.transform = `perspective(800px) rotateY(${dx * 5}deg) rotateX(${-dy * 5}deg) scale(1.01)`;
+        });
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = 'perspective(800px) rotateY(0deg) rotateX(0deg) scale(1)';
+        });
+      });
+    }
+
+    // ── TYPEWRITER ──
+    const typeTarget = document.getElementById('typewriter-text');
+    const typeCursor = document.getElementById('typewriter-cursor');
+    const typeString = 'Business Opportunities';
+
+    if (prefersReducedMotion) {
+      // Show full text immediately, no animation
+      typeTarget.textContent = typeString;
+      typeCursor.classList.add('done');
+    } else {
+      let typeIndex = 0;
+      setTimeout(() => {
+        const iv = setInterval(() => {
+          typeTarget.textContent = typeString.slice(0, ++typeIndex);
+          if (typeIndex === typeString.length) {
+            clearInterval(iv);
+            setTimeout(() => typeCursor.classList.add('done'), 2000);
+          }
+        }, 55);
+      }, 500);
+    }
+
+    // ── COUNTING STATS ──
+    function animateCount(el) {
+      const target = parseInt(el.dataset.count);
+      const suffix = el.dataset.suffix || '';
+      if (prefersReducedMotion) { el.textContent = target + suffix; return; }
+      const dur = 1800, start = performance.now();
+      (function step(now) {
+        const t = Math.min((now - start) / dur, 1);
+        const e = 1 - Math.pow(1 - t, 3);
+        el.textContent = Math.floor(e * target) + suffix;
+        if (t < 1) requestAnimationFrame(step);
+        else el.textContent = target + suffix;
+      })(start);
+    }
+
+    const statsObs = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (en.isIntersecting) {
+          en.target.querySelectorAll('[data-count]').forEach(animateCount);
+          statsObs.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    const statsContainer = document.getElementById('stats-bar');
+    if (statsContainer) {
+      // Check after a short delay so the browser has finished layout
+      setTimeout(() => {
+        const r = statsContainer.getBoundingClientRect();
+        if (r.top < window.innerHeight && r.bottom > 0) {
+          statsContainer.querySelectorAll('[data-count]').forEach(animateCount);
+        } else {
+          statsObs.observe(statsContainer);
+        }
+      }, 200);
+    }
+
+    // ── STEP CONNECTOR ──
+    const stepFill = document.getElementById('step-line-fill');
+    if (stepFill) {
+      const stepObs = new IntersectionObserver(entries => {
+        entries.forEach(en => {
+          if (en.isIntersecting) {
+            if (!prefersReducedMotion) setTimeout(() => stepFill.classList.add('active'), 400);
+            else stepFill.classList.add('active');
+            stepObs.unobserve(en.target);
+          }
+        });
+      }, { threshold: 0.3 });
+      const wrapper = document.getElementById('steps-wrapper');
+      if (wrapper) stepObs.observe(wrapper);
+    }
+
+    // ── SCROLL REVEAL ──
+    const revObs = new IntersectionObserver(entries => {
+      entries.forEach(en => { if (en.isIntersecting) en.target.classList.add('visible'); });
+    }, { threshold: 0.08 });
+    document.querySelectorAll('.reveal').forEach(el => revObs.observe(el));
+
+    // ── SMOOTH SCROLL ──
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', e => {
+        const id = a.getAttribute('href');
+        if (id === '#') return;
+        e.preventDefault();
+        document.querySelector(id)?.scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+  </script>
+</body>
+</html>
